@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Songguesser</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap">
+<style>
+:root{
+  --bg:#120b24; --panel:#1d1238; --line:#3a2768; --fg:#f6f1ff; --muted:#a99cc9;
+  --hot:#ff3d7f; --cool:#29e0ff; --gold:#ffd23f; --good:#3ef08a; --bad:#ff5a5a;
+  --display:"Bungee","Impact",system-ui,sans-serif; --body:"Outfit",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at top,#2a1450 0%,var(--bg) 60%);background-color:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px}
+.wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-size:clamp(40px,11vw,56px);line-height:.95;margin:0;text-align:center;
+  background:linear-gradient(90deg,var(--hot),var(--cool));-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{text-align:center;color:var(--muted);margin:-8px 0 0;letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.hud{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-weight:600;color:var(--muted)}
+.hud b{color:var(--gold)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--hot),var(--gold));transform-origin:left}
+.clue{font-size:clamp(56px,18vw,84px);text-align:center;line-height:1.1;min-height:1.1em}
+.hint{text-align:center;color:var(--muted);margin:0;min-height:1.2em}
+.opts{display:grid;gap:10px}
+button{font:inherit;cursor:pointer;border:none}
+.opt{background:#2a1b50;color:var(--fg);border:2px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;font-weight:600;font-size:17px;transition:transform .1s}
+.opt:hover{border-color:var(--cool)}
+.opt:active{transform:scale(.98)}
+.opt small{display:block;font-weight:400;color:var(--muted);font-size:14px}
+.opt.ok{background:#123d29;border-color:var(--good)}
+.opt.no{background:#43171d;border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.big{font-family:var(--display);font-size:20px;padding:16px;border-radius:14px;background:linear-gradient(90deg,var(--hot),#ff7a3d);color:#fff;letter-spacing:.04em}
+.big.alt{background:transparent;border:2px solid var(--cool);color:var(--cool)}
+.big.gold{background:linear-gradient(90deg,var(--gold),#ff9f3d);color:#1a0f33}
+.feedback{text-align:center;font-weight:800;min-height:1.4em;margin:0}
+.score{font-family:var(--display);font-size:56px;text-align:center;color:var(--gold);margin:0;font-variant-numeric:tabular-nums}
+.center{text-align:center;margin:0}
+.muted{color:var(--muted)}
+.squares{text-align:center;font-size:26px;letter-spacing:4px;margin:0}
+ul.rules{margin:0;padding-left:20px;color:var(--muted);display:grid;gap:6px}
+.modes{display:grid;gap:10px}
+.mode{background:#2a1b50;border:2px solid var(--line);border-radius:16px;padding:16px;text-align:left;color:var(--fg)}
+.mode:hover{border-color:var(--cool)}
+.mode.daily{border-color:var(--gold);background:linear-gradient(135deg,#3a2560,#2a1b50)}
+.mode strong{font-family:var(--display);font-size:20px;display:block;margin-bottom:4px}
+.mode span{color:var(--muted)}
+.mode em{font-style:normal;color:var(--gold);font-weight:600}
+.settings{display:grid;gap:10px}
+.setrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.setrow .lbl{color:var(--muted);font-size:13px;letter-spacing:.08em;text-transform:uppercase;width:84px}
+.chip{background:transparent;color:var(--muted);border:2px solid var(--line);border-radius:99px;padding:7px 14px;font-weight:600;font-size:14px}
+.chip.on{background:var(--cool);border-color:var(--cool);color:#120b24}
+.players{display:grid;gap:8px}
+.prow{display:flex;gap:8px}
+.prow input{flex:1;min-width:0;font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:#2a1b50;color:var(--fg)}
+.prow input:focus{outline:none;border-color:var(--cool)}
+.x{background:transparent;color:var(--muted);border:2px solid var(--line);border-radius:12px;width:46px;font-size:18px}
+.small{font-weight:600;background:transparent;color:var(--cool);padding:6px;align-self:center}
+.who{font-family:var(--display);font-size:28px;text-align:center;color:var(--cool);margin:0}
+.secret{background:#0d0820;border:2px dashed var(--gold);border-radius:16px;padding:18px;text-align:center}
+.secret .t{font-family:var(--display);font-size:26px;color:var(--gold)}
+.big-timer{font-family:var(--display);font-size:72px;text-align:center;margin:0;font-variant-numeric:tabular-nums}
+.board{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.board li{display:flex;justify-content:space-between;padding:10px 14px;background:#2a1b50;border-radius:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.board li:first-child{border:2px solid var(--gold)}
+.board b{color:var(--gold)}
+.err{color:var(--bad);text-align:center;margin:0;min-height:1.2em}
+.shake{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px)}40%{transform:translateX(10px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+button:focus-visible,.mode:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+  <h1>SONG<br>GUESSER</h1>
+  <p class="tag">Saison 1</p>
+
+  <!-- RESULT (shown on home after a game) -->
+  <section class="card" id="last" hidden>
+    <p class="center muted" id="last-title">Ta dernière partie</p>
+    <p class="score" id="final">0</p>
+    <p class="squares" id="squares"></p>
+    <p class="center" id="verdict" style="font-weight:600"></p>
+    <button class="big" id="share">COPIER MON DÉFI</button>
+    <p class="center muted" id="copied" hidden>Copié ! Colle-le dans ton groupe WhatsApp 📲</p>
+  </section>
+
+  <!-- MENU -->
+  <section class="card" id="menu">
+    <p class="center" style="font-size:18px;font-weight:600">Choisis ton mode 🥊</p>
+    <div class="modes">
+      <button class="mode daily" id="m-daily"><strong>📅 DÉFI DU JOUR</strong><span>Les mêmes 5 sons pour tout le monde aujourd'hui. Compare ton score avec tes potes ! <em id="daily-status"></em></span></button>
+      <button class="mode" id="m-emoji"><strong>😎 EMOJIS</strong><span>5 sons au hasard. Bats ton record.</span></button>
+      <button class="mode" id="m-streak"><strong>🔥 SÉRIE</strong><span>Joue jusqu'à ta première erreur. Combien tu en enchaînes ?</span></button>
+      <button class="mode" id="m-hum"><strong>🎤 FREDONNE</strong><span>Entre potes, un téléphone pour tous. Un joueur fredonne, les autres devinent.</span></button>
+    </div>
+    <div class="settings">
+      <div class="setrow" id="set-theme"><span class="lbl">Thème</span>
+        <button class="chip" data-v="all">Tout</button><button class="chip" data-v="tubes">Tubes</button><button class="chip" data-v="rap">Rap FR</button></div>
+      <div class="setrow" id="set-level"><span class="lbl">Niveau</span>
+        <button class="chip" data-v="easy">Facile</button><button class="chip" data-v="hard">Difficile</button></div>
+      <p class="center muted" id="level-info" style="font-size:14px"></p>
+    </div>
+    <p class="center muted" id="best0"></p>
+  </section>
+
+  <!-- GAME SCREEN (emoji, daily, streak) -->
+  <section class="card" id="play" hidden>
+    <div class="hud"><span id="hud-left"></span><span id="hud-right"></span></div>
+    <div class="bar"><i id="timer"></i></div>
+    <div class="clue" id="clue"></div>
+    <p class="hint" id="hint"></p>
+    <div class="opts" id="opts"></div>
+    <p class="feedback" id="fb"></p>
+  </section>
+
+  <!-- HUM MODE: setup -->
+  <section class="card" id="h-setup" hidden>
+    <p class="center" style="font-size:18px;font-weight:600">Qui joue ? 🎤</p>
+    <ul class="rules">
+      <li>Chacun son tour, un joueur prend le téléphone et découvre le son en secret</li>
+      <li>Il le fredonne sans les paroles : 20 secondes</li>
+      <li>Le premier qui trouve gagne 2 pts, le fredonneur 1 pt</li>
+    </ul>
+    <div class="players" id="plist"></div>
+    <button class="small" id="addp">+ Ajouter un joueur</button>
+    <p class="err" id="perr"></p>
+    <button class="big" id="h-go">C'EST PARTI</button>
+    <button class="small" id="home2">← Menu</button>
+  </section>
+
+  <!-- HUM MODE: pass the phone -->
+  <section class="card" id="h-pass" hidden>
+    <div class="hud"><span>Manche <b id="h-num">1</b>/<b id="h-tot">5</b></span><span></span></div>
+    <p class="center muted">Passe le téléphone à</p>
+    <p class="who" id="h-who"></p>
+    <p class="center muted">Les autres, ne regardez pas l'écran ! 🙈</p>
+    <button class="big gold" id="h-reveal">VOIR MON SON</button>
+  </section>
+
+  <!-- HUM MODE: secret + timer -->
+  <section class="card" id="h-hum" hidden>
+    <div class="secret" id="h-secret">
+      <div class="muted">Fredonne :</div>
+      <div class="t" id="h-title"></div>
+      <div class="muted" id="h-artist"></div>
+    </div>
+    <p class="big-timer" id="h-time">20</p>
+    <button class="big" id="h-start">CACHER ET FREDONNER</button>
+    <div id="h-result" hidden>
+      <p class="center" style="font-weight:600;margin-bottom:10px">Qui a trouvé en premier ?</p>
+      <div class="opts" id="h-guessers"></div>
+    </div>
+  </section>
+
+  <!-- HUM MODE: scores -->
+  <section class="card" id="h-end" hidden>
+    <p class="center muted">Classement final</p>
+    <p class="who" id="h-winner"></p>
+    <ol class="board" id="h-board"></ol>
+    <button class="big alt" id="h-again">REJOUER</button>
+    <button class="small" id="home3">← Menu</button>
+  </section>
+</div>
+
+<script>
+/* ===== TES SONS =====
+   Ajoute une ligne par son, avec une virgule à la fin.
+   Pour un son de rap français, ajoute ,theme:"rap" avant le } final.
+   Sans theme, le son compte dans les Tubes. */
+const SONGS=[
+  {clue:"🕺🏙️🎺",hint:"Funky en ville",title:"Uptown Funk",artist:"Mark Ronson & Bruno Mars"},
+  {clue:"🤸💃🚫",hint:"Secoue-toi et oublie",title:"Shake It Off",artist:"Taylor Swift"},
+  {clue:"🦁📢🐯",hint:"Le cri du lion",title:"Roar",artist:"Katy Perry"},
+  {clue:"🔢⭐🌙",hint:"Compter dans le ciel",title:"Counting Stars",artist:"OneRepublic"},
+  {clue:"⚡🌩️🔊",hint:"Ça gronde après l'éclair",title:"Thunder",artist:"Imagine Dragons"},
+  {clue:"🎆💥🌟",hint:"Comme un soir de fête nationale",title:"Firework",artist:"Katy Perry"},
+  {clue:"❄️👸🚪",hint:"Une reine des neiges",title:"Let It Go",artist:"Idina Menzel"},
+  {clue:"🐴🕶️🇰🇷",hint:"La danse du cheval",title:"Gangnam Style",artist:"PSY"},
+  {clue:"⚽🌍🦁",hint:"Coupe du monde 2010",title:"Waka Waka",artist:"Shakira"},
+  {clue:"😌🙏⬇️",hint:"Du calme !",title:"Calm Down",artist:"Rema & Selena Gomez"},
+  {clue:"☕⚡😏",hint:"Un petit café bien serré",title:"Espresso",artist:"Sabrina Carpenter"},
+  {clue:"👑🔔🎻",hint:"Vive la vie, en espagnol",title:"Viva la Vida",artist:"Coldplay"},
+  {clue:"7️⃣⚔️🏟️",hint:"Le chant de tous les stades",title:"Seven Nation Army",artist:"The White Stripes"},
+  {clue:"🏳️👋⚽",hint:"Agite le drapeau",title:"Wavin' Flag",artist:"K'naan"},
+  {clue:"💔👤❤️",hint:"Quelqu'un que tu aimais",title:"Someone You Loved",artist:"Lewis Capaldi"},
+  {clue:"💯💍💃",hint:"Sans aucun défaut",title:"Perfect",artist:"Ed Sheeran"},
+  {clue:"👑🎤🎭",hint:"Six minutes d'opéra rock",title:"Bohemian Rhapsody",artist:"Queen"},
+  {clue:"💎✨🌌",hint:"Brille comme une pierre précieuse",title:"Diamonds",artist:"Rihanna"},
+  {clue:"💃🇧🇪🎶",hint:"Alors, qu'est-ce qu'on fait ?",title:"Alors on danse",artist:"Stromae"},
+  {clue:"👨❓🔍",hint:"Où est papa ?",title:"Papaoutai",artist:"Stromae"},
+  {clue:"🙏🧍⏳",hint:"Ne pars pas !",title:"Stay",artist:"The Kid LAROI & Justin Bieber"},
+  {clue:"🌃💡😵",hint:"Les phares t'aveuglent…",title:"Blinding Lights",artist:"The Weeknd"},
+  {clue:"🍐🔷💃",hint:"Une forme parfaite",title:"Shape of You",artist:"Ed Sheeran"},
+  {clue:"🙌⚡🔥",hint:"Celui qui croit…",title:"Believer",artist:"Imagine Dragons"},
+  {clue:"😈👦🖤",hint:"Le méchant, c'est moi",title:"Bad Guy",artist:"Billie Eilish"},
+  {clue:"🚀🪐💫",hint:"Tu flottes dans les airs",title:"Levitating",artist:"Dua Lipa"},
+  {clue:"🌸💐🌷",hint:"Je m'en achète moi-même",title:"Flowers",artist:"Miley Cyrus"},
+  {clue:"🐒💃🎶",hint:"Un animal qui danse",title:"Dance Monkey",artist:"Tones and I"},
+  {clue:"😄👏🏠",hint:"Tape dans tes mains si tu l'es",title:"Happy",artist:"Pharrell Williams"},
+  {clue:"🐢🇵🇷🔥",hint:"Lentement, en espagnol",title:"Despacito",artist:"Luis Fonsi"},
+  {clue:"🏎️💨🇩🇪",hint:"Une voiture très rapide…",title:"Bolide allemand",artist:"SDM",theme:"rap"},
+  {clue:"☁️🌤️🙏",hint:"Lève les yeux…",title:"Ciel",artist:"GIMS",theme:"rap"},
+  {clue:"🔄👩‍🦰✨",hint:"Un mot en verlan",title:"Meuda",artist:"Tiakola",theme:"rap"},
+  {clue:"👑🧔🏽🇪🇸",hint:"Le boss, en espagnol",title:"Jefe",artist:"Ninho",theme:"rap"},
+  {clue:"💀🇬🇧",hint:"Un seul mot, en anglais",title:"Die",artist:"Gazo",theme:"rap"}
+];
+
+const $=id=>document.getElementById(id);
+const SCREENS=["menu","play","h-setup","h-pass","h-hum","h-end"];
+function show(id){SCREENS.forEach(s=>$(s).hidden=s!==id);if(id!=="menu")$("last").hidden=true;window.scrollTo(0,0)}
+function rand(){return Math.random()}
+function seeded(seed){let s=seed%2147483647;if(s<=0)s+=2147483646;return()=>(s=s*16807%2147483647)/2147483647}
+function shuffle(a,r=rand){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(r()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function load(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+/* ---------- Réglages : thème et niveau ---------- */
+const LEVELS={easy:{time:15000,hint:true,max:1000,label:"Facile : indice visible, 15 secondes."},
+              hard:{time:8000,hint:false,max:1500,label:"Difficile : emojis seuls, 8 secondes, jusqu'à 1500 pts par son."}};
+let theme=load("sg-theme","all"),level=load("sg-level","easy");
+if(!LEVELS[level])level="easy";
+function themeOf(s){return s.theme||"tubes"}
+function pool(th){const p=th==="all"?SONGS:SONGS.filter(s=>themeOf(s)===th);return p.length>=4?p:SONGS}
+function paintSettings(){
+  document.querySelectorAll("#set-theme .chip").forEach(b=>b.classList.toggle("on",b.dataset.v===theme));
+  document.querySelectorAll("#set-level .chip").forEach(b=>b.classList.toggle("on",b.dataset.v===level));
+  $("level-info").textContent=LEVELS[level].label;
+}
+document.querySelectorAll("#set-theme .chip").forEach(b=>b.onclick=()=>{theme=b.dataset.v;save("sg-theme",theme);paintSettings();showBest()});
+document.querySelectorAll("#set-level .chip").forEach(b=>b.onclick=()=>{level=b.dataset.v;save("sg-level",level);paintSettings();showBest()});
+
+/* ---------- Défi du jour ---------- */
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function todayLabel(){return new Date().toLocaleDateString("fr-BE",{day:"numeric",month:"long"})}
+function daySeed(){return today().split("-").reduce((a,n)=>a*100+(+n),0)}
+function dailyResult(){return load("sg-daily-"+today(),null)}
+
+/* ---------- Partie (Défi, Emojis, Série) ---------- */
+let mode="emoji",order=[],choicesFor=[],i=0,score=0,marks=[],t0=0,raf=0,locked=false,cfg=LEVELS.easy,curPool=SONGS;
+function bestKey(){return mode==="streak"?"sg-streak-"+theme:"sg-best-"+theme+"-"+level}
+
+function startGame(m){
+  mode=m;i=0;score=0;marks=[];$("copied").hidden=true;
+  if(m==="daily"){
+    const done=dailyResult();
+    if(done){showResult(done.score,done.marks,true);return}
+    cfg=LEVELS.easy;curPool=SONGS;
+    const r=seeded(daySeed());
+    order=shuffle(SONGS,r).slice(0,5);
+    choicesFor=order.map(s=>shuffle([s,...shuffle(SONGS.filter(x=>x!==s),r).slice(0,3)],r));
+  }else{
+    cfg=LEVELS[level];curPool=pool(theme);
+    order=shuffle(curPool).slice(0,m==="streak"?curPool.length:5);
+    choicesFor=[];
+  }
+  show("play");next();
+}
+function next(){
+  if(mode==="streak"&&i>=order.length){order=order.concat(shuffle(curPool))}
+  if(mode!=="streak"&&i>=order.length)return finish();
+  locked=false;const s=order[i];
+  $("hud-left").innerHTML=mode==="streak"?`Série <b>${score}</b> 🔥`:`Son <b>${i+1}</b>/5`;
+  $("hud-right").innerHTML=mode==="streak"?`Record <b>${load(bestKey(),0)}</b>`:`Score <b>${score}</b>`;
+  $("clue").textContent=s.clue;$("hint").textContent=cfg.hint?s.hint:"";$("fb").textContent="";
+  const choices=choicesFor[i]||shuffle([s,...shuffle(curPool.filter(x=>x!==s)).slice(0,3)]);
+  $("opts").innerHTML="";
+  choices.forEach(c=>{const b=document.createElement("button");b.className="opt";b.dataset.t=c.title;
+    b.innerHTML=`${esc(c.title)}<small>${esc(c.artist)}</small>`;b.onclick=()=>answer(c,b);$("opts").appendChild(b)});
+  t0=performance.now();tick();
+}
+function tick(){const left=Math.max(0,1-(performance.now()-t0)/cfg.time);
+  $("timer").style.transform=`scaleX(${left})`;
+  if(left<=0&&!locked){answer(null,null);return}
+  if(!locked)raf=requestAnimationFrame(tick)}
+function answer(c,btn){
+  if(locked)return;locked=true;cancelAnimationFrame(raf);
+  const s=order[i],elapsed=performance.now()-t0;
+  [...$("opts").children].forEach(b=>{b.disabled=true;if(b.dataset.t===s.title)b.classList.add("ok")});
+  if(c===s){
+    marks.push("🟩");
+    if(mode==="streak"){score++;$("fb").textContent=`🔥 ${score} d'affilée !`}
+    else{const pts=Math.max(100,Math.round(cfg.max*(1-elapsed/cfg.time)));score+=pts;$("fb").textContent=`🔥 +${pts} pts`}
+    $("fb").style.color="var(--good)";
+  }else{
+    marks.push("🟥");
+    if(btn)btn.classList.add("no");
+    const card=$("play");card.classList.remove("shake");void card.offsetWidth;card.classList.add("shake");
+    $("fb").textContent=c?`Raté ! C'était ${s.title}`:`Trop lent ! C'était ${s.title}`;$("fb").style.color="var(--bad)";
+    if(mode==="streak"){setTimeout(finish,1600);return}
+  }
+  if(mode!=="streak")$("hud-right").innerHTML=`Score <b>${score}</b>`;
+  i++;setTimeout(next,1400)
+}
+function finish(){
+  let record=false;
+  if(mode==="daily"){save("sg-daily-"+today(),{score,marks})}
+  else{const k=bestKey();if(score>load(k,0)){save(k,score);record=score>0}}
+  showResult(score,marks,false,record);
+}
+function verdictFor(sc){
+  if(mode==="streak")return sc>=15?"Machine à tubes 🤖":sc>=8?"Énorme série ! 🔥":sc>=4?"Bien joué 🎧":"Rejoue, tu peux faire mieux !";
+  return sc>=4000?"Légende de la musique 👑":sc>=2500?"Solide, t'as l'oreille 🎧":sc>=1000?"Pas mal, encore un essai ?":"Échauffement… rejoue !";
+}
+function showResult(sc,mk,already,record){
+  show("menu");$("last").hidden=false;$("copied").hidden=true;
+  $("last-title").textContent=mode==="daily"?`Défi du ${todayLabel()}`+(already?" (déjà joué)":""):mode==="streak"?"Ta série":"Ta dernière partie";
+  $("final").textContent=mode==="streak"?`${sc} 🔥`:`${sc} pts`;
+  $("squares").textContent=mode==="streak"?"":mk.join("");
+  $("verdict").textContent=(record?"Nouveau record ! ":"")+verdictFor(sc)+(mode==="daily"?" Reviens demain pour un nouveau défi.":"");
+  showBest();
+  if(record)confetti();
+}
+function siteLink(){return location.protocol.startsWith("http")?"\n"+location.origin+location.pathname:""}
+$("share").onclick=()=>{
+  const sc=$("final").textContent;
+  let txt;
+  if(mode==="daily")txt=`🎧 Songguesser – défi du ${todayLabel()} : ${sc}\n${$("squares").textContent}\nTu fais mieux ?`;
+  else if(mode==="streak")txt=`🔥 J'ai enchaîné ${score} sons d'affilée à Songguesser ! Tu fais mieux ?`;
+  else txt=`🎧 J'ai fait ${sc} à Songguesser ! Tu fais mieux ?`;
+  txt+=siteLink();
+  const done=()=>{$("copied").hidden=false};
+  if(navigator.clipboard)navigator.clipboard.writeText(txt).then(done).catch(()=>{$("copied").textContent=txt;done()});
+  else{$("copied").textContent=txt;done()}
+};
+function showBest(){
+  const d=dailyResult();
+  $("daily-status").textContent=d?`Fait aujourd'hui : ${d.score} pts ✅`:"";
+  const b=load("sg-best-"+theme+"-"+level,0),st=load("sg-streak-"+theme,0);
+  const parts=[];if(b)parts.push(`Record Emojis : ${b} pts`);if(st)parts.push(`Meilleure série : ${st}`);
+  $("best0").textContent=parts.join(" · ");
+}
+
+/* ---------- Confettis ---------- */
+function confetti(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const cv=$("confetti"),ctx=cv.getContext("2d");cv.width=innerWidth;cv.height=innerHeight;
+  const cols=["#ff3d7f","#29e0ff","#ffd23f","#3ef08a","#a070ff"];
+  const P=Array.from({length:140},()=>({x:Math.random()*cv.width,y:-20-Math.random()*cv.height*.5,vx:(Math.random()-.5)*4,vy:2+Math.random()*4,r:4+Math.random()*5,a:Math.random()*6,c:cols[Math.floor(Math.random()*cols.length)]}));
+  const t1=performance.now();
+  (function frame(t){ctx.clearRect(0,0,cv.width,cv.height);
+    P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.a+=.1;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.fillStyle=p.c;ctx.fillRect(-p.r/2,-p.r/2,p.r,p.r*.6);ctx.restore()});
+    if(t-t1<2600)requestAnimationFrame(frame);else ctx.clearRect(0,0,cv.width,cv.height)})(t1);
+}
+
+/* ---------- Mode Fredonne ---------- */
+const HUM=20;
+let players=[],pts={},hOrder=[],hRound=0,hTimer=0;
+function addRow(val){
+  const n=$("plist").children.length;if(n>=8)return;
+  const row=document.createElement("div");row.className="prow";
+  row.innerHTML=`<input id="p${Date.now()}${n}" placeholder="Joueur ${n+1}" maxlength="16" value="${esc(val||"")}"><button class="x" aria-label="Retirer">✕</button>`;
+  row.querySelector(".x").onclick=()=>{if($("plist").children.length>2)row.remove()};
+  $("plist").appendChild(row)
+}
+function setupHum(){$("plist").innerHTML="";const prev=players.length?players:["",""];prev.forEach(addRow);if(prev.length<3)addRow("");$("perr").textContent="";show("h-setup")}
+function startHum(){
+  const names=[...$("plist").querySelectorAll("input")].map(x=>x.value.trim()).filter(Boolean);
+  if(names.length<2){$("perr").textContent="Il faut au moins 2 joueurs.";return}
+  if(new Set(names).size!==names.length){$("perr").textContent="Deux joueurs ont le même prénom.";return}
+  players=names;pts={};players.forEach(p=>pts[p]=0);
+  hOrder=shuffle(pool(theme)).slice(0,5);hRound=0;$("h-tot").textContent=hOrder.length;passPhone()
+}
+function hummer(){return players[hRound%players.length]}
+function passPhone(){
+  if(hRound>=hOrder.length)return endHum();
+  $("h-num").textContent=hRound+1;$("h-who").textContent=hummer();show("h-pass")
+}
+function reveal(){
+  const s=hOrder[hRound];$("h-title").textContent=s.title;$("h-artist").textContent=s.artist;
+  $("h-secret").hidden=false;$("h-time").textContent=HUM;$("h-time").style.color="var(--fg)";
+  $("h-start").hidden=false;$("h-result").hidden=true;show("h-hum")
+}
+function startHumming(){
+  $("h-secret").hidden=true;$("h-start").hidden=true;showGuessers();
+  let left=HUM;clearInterval(hTimer);
+  hTimer=setInterval(()=>{left--;$("h-time").textContent=Math.max(0,left);
+    if(left<=5)$("h-time").style.color="var(--hot)";
+    if(left<=0){clearInterval(hTimer);$("h-time").textContent="STOP !"}},1000)
+}
+function showGuessers(){
+  const box=$("h-guessers");box.innerHTML="";
+  players.filter(p=>p!==hummer()).forEach(p=>{const b=document.createElement("button");b.className="opt";b.textContent=p;b.onclick=()=>score1(p);box.appendChild(b)});
+  const none=document.createElement("button");none.className="opt";none.innerHTML="Personne 😅<small>Le son reste un mystère</small>";none.onclick=()=>score1(null);box.appendChild(none);
+  $("h-result").hidden=false
+}
+function score1(p){
+  clearInterval(hTimer);
+  if(p){pts[p]+=2;pts[hummer()]+=1}
+  $("h-secret").hidden=false;$("h-time").textContent=p?`Bravo ${p} !`:"Raté !";
+  $("h-time").style.fontSize="36px";$("h-result").hidden=true;
+  setTimeout(()=>{$("h-time").style.fontSize="";hRound++;passPhone()},1800)
+}
+function endHum(){
+  const ranked=players.slice().sort((a,b)=>pts[b]-pts[a]);
+  $("h-winner").textContent=`🏆 ${ranked[0]}`;
+  $("h-board").innerHTML=ranked.map(p=>`<li><span>${esc(p)}</span><b>${pts[p]} pts</b></li>`).join("");
+  show("h-end");confetti()
+}
+
+/* ---------- Boutons ---------- */
+$("m-daily").onclick=()=>startGame("daily");
+$("m-emoji").onclick=()=>startGame("emoji");
+$("m-streak").onclick=()=>startGame("streak");
+$("m-hum").onclick=setupHum;$("addp").onclick=()=>addRow("");$("h-go").onclick=startHum;
+$("h-reveal").onclick=reveal;$("h-start").onclick=startHumming;$("h-again").onclick=startHum;
+["home2","home3"].forEach(id=>$(id).onclick=()=>{clearInterval(hTimer);showBest();show("menu")});
+paintSettings();showBest();
+</script>
+</body>
+</html>
